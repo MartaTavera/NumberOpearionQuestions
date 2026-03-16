@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Functional Skills Math Quiz</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; min-height: 100vh; padding: 2rem 1rem; }
+  .page-header { text-align: center; margin-bottom: 2rem; }
+  .page-title { font-size: 1.6rem; font-weight: 800; color: #0891b2; }
+  .page-sub { font-size: 0.95rem; color: #6b7280; margin-top: 0.3rem; }
+  .questions-container { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.5rem; }
+  .card { background: #fff; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); padding: 1.75rem; border: 2px solid transparent; transition: border-color 0.2s; }
+  .card.answered-correct { border-color: #22c55e; }
+  .card.answered-wrong { border-color: #ef4444; }
+  .card-num { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #67e8f9; margin-bottom: 0.5rem; }
+  .question-text { font-size: 1.05rem; font-weight: 600; color: #1e293b; line-height: 1.5; margin-bottom: 0.75rem; }
+  .no-calc { display: inline-block; font-size: 1.2rem; margin-left: 0.3rem; vertical-align: middle; }
+  .options { display: flex; flex-direction: column; gap: 0.65rem; }
+  .option-btn { background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 10px; padding: 0.8rem 1rem; text-align: left; font-size: 0.95rem; color: #1e293b; cursor: pointer; transition: border-color 0.15s, background 0.15s, transform 0.1s; line-height: 1.45; }
+  .option-btn:hover:not(:disabled) { border-color: #06b6d4; background: #ecfeff; transform: translateX(3px); }
+  .option-btn .answer { font-weight: 700; color: #0891b2; }
+  .option-btn.correct { border-color: #22c55e; background: #f0fdf4; }
+  .option-btn.correct .answer { color: #16a34a; }
+  .option-btn.wrong { border-color: #ef4444; background: #fef2f2; }
+  .option-btn.wrong .answer { color: #dc2626; }
+  .option-btn:disabled { cursor: default; }
+  .feedback { margin-top: 1rem; padding: 0.9rem 1rem; border-radius: 10px; font-size: 0.92rem; line-height: 1.6; display: none; font-family: 'Courier New', monospace; }
+  .feedback.show { display: block; }
+  .feedback.correct-fb { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+  .feedback.wrong-fb { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+  .feedback strong { display: block; margin-bottom: 0.3rem; font-family: 'Segoe UI', sans-serif; }
+  .feedback code { background: rgba(0,0,0,0.05); padding: 0.2rem 0.4rem; border-radius: 3px; }
+  .submit-row { max-width: 680px; margin: 1.5rem auto 0; }
+  .submit-btn { width: 100%; padding: 1rem; background: #0891b2; color: #fff; border: none; border-radius: 12px; font-size: 1.05rem; font-weight: 700; cursor: pointer; opacity: 0.4; pointer-events: none; transition: background 0.15s, opacity 0.15s; }
+  .submit-btn.ready { opacity: 1; pointer-events: all; }
+  .submit-btn.ready:hover { background: #0e7490; }
+  .score-card { max-width: 680px; margin: 1.5rem auto 2rem; background: #fff; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); padding: 2rem; text-align: center; display: none; }
+  .score-card.show { display: block; }
+  .score-emoji { font-size: 3.5rem; margin-bottom: 0.5rem; }
+  .score-number { font-size: 3rem; font-weight: 800; color: #0891b2; }
+  .score-label { font-size: 1rem; color: #475569; margin-bottom: 0.25rem; }
+  .score-sub { font-size: 0.95rem; color: #64748b; margin-bottom: 1.5rem; }
+  .retry-btn { padding: 0.85rem 2.5rem; background: #0891b2; color: #fff; border: none; border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer; }
+  .retry-btn:hover { background: #0e7490; }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div class="page-title">🧮 Functional Skills Math</div>
+  <div class="page-sub">Multiplication & Division — Entry Level 3 to Level 1</div>
+</div>
+
+<div class="questions-container" id="questionsContainer"></div>
+
+<div class="submit-row">
+  <button class="submit-btn" id="submitBtn" onclick="showScore()">See My Score →</button>
+</div>
+
+<div class="score-card" id="scoreCard">
+  <div class="score-emoji" id="scoreEmoji"></div>
+  <div class="score-number" id="scoreNumber"></div>
+  <div class="score-label">correct answers</div>
+  <div class="score-sub" id="scoreSub"></div>
+  <button class="retry-btn" onclick="startQuiz()">🔄 Try Again</button>
+</div>
+
+<script>
+// ── Questions ─────────────────────────────────────────────────────────────────
+
+const questions = [
+  {
+    scenario: "Tom has 13 boxes of pens, each containing 8 pens each. How many pens does he have in total?",
+    noCalc: false,
+    correctAnswer: "104",
+    options: ["102", "104", "110", "120"],
+    explanation: "This is a word problem. <strong>✅ Correct answer: 104</strong><br>13 × 8 = 104 pens"
+  },
+  {
+    scenario: "Charlotte is a baker. On Friday, she makes muffins, which she sells in boxes of 16 each. She sells 25 of these boxes. How many muffins does she sell in total on Friday?",
+    noCalc: false,
+    correctAnswer: "400",
+    options: ["350", "375", "400", "425"],
+    explanation: "This is a word problem. <strong>✅ Correct answer: 400</strong><br>25 × 16 = 400 muffins"
+  },
+  {
+    scenario: "⊗ Calculate 7 × 22",
+    noCalc: true,
+    correctAnswer: "154",
+    options: ["145", "154", "162", "170"],
+    explanation: "<strong>✅ Correct: 154</strong>"
+  },
+  {
+    scenario: "⊗ Calculate 4 × 26",
+    noCalc: true,
+    correctAnswer: "104",
+    options: ["100", "104", "108", "112"],
+    explanation: "<strong>✅ Correct: 104</strong>"
+  },
+  {
+    scenario: "⊗ Calculate 41 × 8",
+    noCalc: true,
+    correctAnswer: "328",
+    options: ["320", "324", "328", "336"],
+    explanation: "<strong>✅ Correct: 328</strong>"
+  },
+  {
+    scenario: "⊗ Calculate 9 × 68",
+    noCalc: true,
+    correctAnswer: "612",
+    options: ["600", "606", "612", "620"],
+    explanation: "<strong>✅ Correct: 612</strong>"
+  },
+  {
+    scenario: "⊗ Calculate 42 × 31",
+    noCalc: true,
+    correctAnswer: "1302",
+    options: ["1260", "1292", "1302", "1320"],
+    explanation: "<strong>✅ Correct: 1302</strong>"
+  },
+  {
+    scenario: "⊗ Calculate 44 × 48",
+    noCalc: true,
+    correctAnswer: "2112",
+    options: ["2080", "2096", "2112", "2128"],
+    explanation: "<strong>✅ Correct: 2112</strong>"
+  },
+  {
+    scenario: "⊗ Calculate 65 × 39",
+    noCalc: true,
+    correctAnswer: "2535",
+    options: ["2470", "2500", "2535", "2600"],
+    explanation: "<strong>✅ Correct: 2535</strong>"
+  },
+  {
+    scenario: "⊗ Calculate 24 × 69",
+    noCalc: true,
+    correctAnswer: "1656",
+    options: ["1620", "1638", "1656", "1680"],
+    explanation: "<strong>✅ Correct: 1656</strong>"
+  },
+  {
+    scenario: "⊗ Calculate 74 × 51",
+    noCalc: true,
+    correctAnswer: "3774",
+    options: ["3700", "3738", "3774", "3800"],
+    explanation: "<strong>✅ Correct: 3774</strong>"
+  },
+  {
+    scenario: "⊗ Calculate 52 × 59",
+    noCalc: true,
+    correctAnswer: "3068",
+    options: ["3000", "3034", "3068", "3100"],
+    explanation: "<strong>✅ Correct: 3068</strong>"
+  },
+  {
+    scenario: "Dave sells packs of mince pies in packs of 6. He has 138 mince pies. How many packs of mince pies can he make altogether?",
+    noCalc: false,
+    correctAnswer: "23",
+    options: ["20", "22", "23", "24"],
+    explanation: "This is a word problem. <strong>✅ Correct answer: 23</strong><br>138 ÷ 6 = 23 packs"
+  },
+  {
+    scenario: "Cris has 202 pencils. She needs to box them up into boxes of 8 pencils. How many boxes of pencils can she make?",
+    noCalc: false,
+    correctAnswer: "25",
+    options: ["24", "25", "26", "27"],
+    explanation: "This is a word problem. <strong>✅ Correct answer: 25</strong><br>202 ÷ 8 = 25 remainder 2, so 25 complete boxes"
+  },
+  {
+    scenario: "Maria needs to make 175 hot dogs for a party. Hot dogs come in tins of 8. How many tins will she need?",
+    noCalc: false,
+    correctAnswer: "22",
+    options: ["21", "22", "23", "24"],
+    explanation: "This is a rounding problem. <strong>✅ Correct answer: 22</strong><br>175 ÷ 8 = 21.875, so she needs to round <strong>up</strong> to 22 tins (can't buy partial tins)"
+  },
+  {
+    scenario: "Jody needs 234 cookies for a baking structure. Cookies come in packs of 12. How many packs will she need?",
+    noCalc: false,
+    correctAnswer: "20",
+    options: ["18", "19", "20", "21"],
+    explanation: "This is a rounding problem. <strong>✅ Correct answer: 20</strong><br>234 ÷ 12 = 19.5, so she needs to round <strong>up</strong> to 20 packs"
+  },
+  {
+    scenario: "A coach company needs to send 546 people to a tourist attraction. Each coach can hold a maximum of 52 people. How many coaches will the coach company need?",
+    noCalc: false,
+    correctAnswer: "11",
+    options: ["9", "10", "11", "12"],
+    explanation: "This is a rounding problem. <strong>✅ Correct answer: 11</strong><br>546 ÷ 52 = 10.5, so they need to round <strong>up</strong> to 11 coaches"
+  },
+  {
+    scenario: "⊗ Calculate 5144 ÷ 8",
+    noCalc: true,
+    correctAnswer: "643",
+    options: ["603", "623", "643", "663"],
+    explanation: "<strong>✅ Correct: 643</strong>"
+  },
+  {
+    scenario: "⊗ Calculate 2022 ÷ 6",
+    noCalc: true,
+    correctAnswer: "337",
+    options: ["327", "332", "337", "342"],
+    explanation: "<strong>✅ Correct: 337</strong>"
+  },
+  {
+    scenario: "⊗ Calculate 1552 ÷ 16",
+    noCalc: true,
+    correctAnswer: "97",
+    options: ["89", "93", "97", "101"],
+    explanation: "<strong>✅ Correct: 97</strong>"
+  },
+  {
+    scenario: "⊗ Calculate 2475 ÷ 55",
+    noCalc: true,
+    correctAnswer: "45",
+    options: ["40", "43", "45", "47"],
+    explanation: "<strong>✅ Correct: 45</strong>"
+  }
+];
+
+// ── Quiz Logic ────────────────────────────────────────────────────────────────
+
+let answered = [];
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startQuiz() {
+  answered = new Array(questions.length).fill(false);
+  document.getElementById('scoreCard').classList.remove('show');
+  document.getElementById('submitBtn').classList.remove('ready');
+  const container = document.getElementById('questionsContainer');
+  container.innerHTML = '';
+
+  questions.forEach((q, qi) => {
+    const opts = shuffle(q.options);
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.id = `card-${qi}`;
+
+    const optsHtml = opts.map((opt, oi) =>
+      `<button class="option-btn" id="opt-${qi}-${oi}">
+        <span class="answer">${opt}</span>
+      </button>`
+    ).join('');
+
+    card.innerHTML = `
+      <div class="card-num">Question ${qi + 1} of ${questions.length}</div>
+
+      <div class="question-text">${q.scenario}</div>
+      <div class="options" id="opts-${qi}">${optsHtml}</div>
+      <div class="feedback" id="fb-${qi}"></div>
+    `;
+    container.appendChild(card);
+
+    // Attach click handlers after insertion
+    opts.forEach((opt, oi) => {
+      document.getElementById(`opt-${qi}-${oi}`)
+        .addEventListener('click', () => selectAnswer(qi, opt === q.correctAnswer, `opt-${qi}-${oi}`));
+    });
+  });
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function selectAnswer(qi, isCorrect, btnId) {
+  if (answered[qi]) return;
+  answered[qi] = true;
+
+  const allBtns = document.querySelectorAll(`#opts-${qi} .option-btn`);
+  allBtns.forEach(btn => {
+    btn.disabled = true;
+    const answerText = btn.querySelector('.answer').textContent.trim();
+    if (answerText === questions[qi].correctAnswer) btn.classList.add('correct');
+  });
+
+  const clickedBtn = document.getElementById(btnId);
+  if (!isCorrect) clickedBtn.classList.add('wrong');
+
+  const card = document.getElementById(`card-${qi}`);
+  card.classList.add(isCorrect ? 'answered-correct' : 'answered-wrong');
+
+  const fb = document.getElementById(`fb-${qi}`);
+  fb.className = `feedback ${isCorrect ? 'correct-fb' : 'wrong-fb'} show`;
+  fb.innerHTML = `${questions[qi].explanation}`;
+
+  if (answered.every(Boolean)) {
+    const sb = document.getElementById('submitBtn');
+    sb.classList.add('ready');
+    sb.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+function showScore() {
+  const score = questions.reduce((acc, _, qi) =>
+    acc + (document.getElementById(`card-${qi}`).classList.contains('answered-correct') ? 1 : 0), 0);
+
+  const pct = Math.round((score / questions.length) * 100);
+  let emoji, sub;
+  if (pct === 100)    { emoji = '🏆'; sub = 'Perfect! You have mastered these skills.'; }
+  else if (pct >= 80) { emoji = '⭐'; sub = 'Excellent work! Strong performance.'; }
+  else if (pct >= 60) { emoji = '💪'; sub = 'Good effort! Review the explanations and try again.'; }
+  else                { emoji = '📚'; sub = 'Keep practising — the explanations above will help!'; }
+
+  document.getElementById('scoreEmoji').textContent = emoji;
+  document.getElementById('scoreNumber').textContent = `${score} / ${questions.length}`;
+  document.getElementById('scoreSub').textContent = sub;
+
+  const sc = document.getElementById('scoreCard');
+  sc.classList.add('show');
+  sc.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+startQuiz();
+</script>
+</body>
+</html>
